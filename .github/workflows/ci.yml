@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: 型チェックとビルド
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v7
+
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 依存関係
+        run: pnpm install --frozen-lockfile
+
+      - name: 共通パッケージの型チェック
+        run: pnpm --filter @fire-service-law/laws typecheck
+
+      - name: Mobile の型チェック
+        run: pnpm --filter @fire-service-law/mobile typecheck
+
+      - name: Web の lint
+        run: pnpm --filter @fire-service-law/web lint
+
+      - name: Web のビルド
+        run: pnpm --filter @fire-service-law/web build
