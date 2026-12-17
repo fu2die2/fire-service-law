@@ -35,3 +35,7 @@ pnpm --filter @fire-service-law/mobile dev
 - 法令一覧: 未取込の法令をカテゴリごとに表示します
 
 共通の文言とダミーデータは `packages/laws` にあります。
+
+## CI
+
+pull request と `main` への push で、共通パッケージと Mobile の型チェック、Web の lint とビルドが動きます。定義は `.github/workflows/ci.yml` です。
