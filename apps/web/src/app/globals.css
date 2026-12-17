@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+body {
+  font-family:
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, ui-sans-serif,
+    system-ui, sans-serif;
+}
