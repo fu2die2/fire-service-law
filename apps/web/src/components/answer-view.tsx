@@ -23,7 +23,10 @@ export function AnswerView() {
       {!latest ? (
         <div className="flex flex-col gap-3">
           <p className="text-sm leading-6 text-stone-600">{copy.answer.emptyQuestion}</p>
-          <Link href="/" className="text-sm font-medium text-red-900 underline">
+          <Link
+            href="/"
+            className="inline-flex h-12 items-center justify-center rounded-xl bg-red-900 px-4 text-base font-medium text-white"
+          >
             {copy.answer.backHome}
           </Link>
         </div>
@@ -70,7 +73,10 @@ export function AnswerView() {
               ))}
             </ul>
           </section>
-          <Link href="/" className="text-sm font-medium text-red-900 underline">
+          <Link
+            href="/"
+            className="inline-flex h-12 items-center justify-center rounded-xl bg-red-900 px-4 text-base font-medium text-white"
+          >
             {copy.answer.backHome}
           </Link>
         </>

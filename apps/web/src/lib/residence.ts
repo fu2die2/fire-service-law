@@ -1,5 +1,6 @@
 export const residenceStorageKey = "fire-service-law:residence";
 export const conversationStorageKey = "fire-service-law:conversation";
+export const draftQuestionStorageKey = "fire-service-law:draft-question";
 
 export type Residence = {
   prefectureCode: string;
@@ -95,4 +96,19 @@ export function writeConversation(turns: ChatTurn[]) {
 
 export function emptyConversation(): ChatTurn[] {
   return noConversation;
+}
+
+export function readDraftQuestion(): string {
+  if (typeof window === "undefined") {
+    return "";
+  }
+  return window.sessionStorage.getItem(draftQuestionStorageKey) ?? "";
+}
+
+export function writeDraftQuestion(question: string) {
+  if (question) {
+    window.sessionStorage.setItem(draftQuestionStorageKey, question);
+  } else {
+    window.sessionStorage.removeItem(draftQuestionStorageKey);
+  }
 }

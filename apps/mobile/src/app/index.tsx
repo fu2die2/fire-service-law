@@ -5,14 +5,16 @@ import {
   prefectureName,
   prefectures,
 } from '@fire-service-law/laws';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import {
   apiBaseUrl,
+  getDraftQuestion,
   getResidence,
   getTurns,
+  setDraftQuestion,
   setResidence,
   setTurns,
   type ChatTurn,
@@ -23,10 +25,12 @@ export default function HomeScreen() {
   const stored = getResidence();
   const [residence, setResidenceState] = useState<Residence | null>(stored);
   const [query, setQuery] = useState('');
-  const [question, setQuestion] = useState('');
+  const [question, setQuestion] = useState(getDraftQuestion());
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [turns, setTurnState] = useState<ChatTurn[]>(getTurns());
+  const pendingRef = useRef(false);
 
   const prefectureCode = residence?.prefectureCode ?? '';
   const options = useMemo(() => {
@@ -45,19 +49,32 @@ export default function HomeScreen() {
     }
   }
 
+  function updateQuestion(next: string) {
+    setQuestion(next);
+    setDraftQuestion(next);
+  }
+
   async function onSubmit() {
+    if (pendingRef.current) {
+      return;
+    }
     const text = question.trim();
     const municipalityCode = residence?.municipalityCode ?? '';
     if (!findMunicipality(municipalityCode)) {
       setError(copy.home.placeError);
+      setFailed(false);
       return;
     }
     if (!text) {
       setError(copy.home.emptyError);
+      setFailed(false);
       return;
     }
+    pendingRef.current = true;
     setError('');
+    setFailed(false);
     setPending(true);
+    updateQuestion(text);
     try {
       const response = await fetch(`${apiBaseUrl()}/api/chat`, {
         method: 'POST',
@@ -67,6 +84,7 @@ export default function HomeScreen() {
       const payload = (await response.json()) as ChatTurn & { error?: string };
       if (!response.ok) {
         setError(payload.error || copy.answer.failed);
+        setFailed(true);
         return;
       }
       const next = [
@@ -81,10 +99,12 @@ export default function HomeScreen() {
       ];
       setTurns(next);
       setTurnState(next);
-      setQuestion('');
+      updateQuestion('');
     } catch {
       setError(copy.answer.failed);
+      setFailed(true);
     } finally {
+      pendingRef.current = false;
       setPending(false);
     }
   }
@@ -106,6 +126,7 @@ export default function HomeScreen() {
             <Pressable
               key={prefecture.code}
               accessibilityRole="button"
+              disabled={pending}
               onPress={() => {
                 setQuery('');
                 updateResidence({ prefectureCode: prefecture.code, municipalityCode: '' });
@@ -122,7 +143,7 @@ export default function HomeScreen() {
       <TextInput
         value={query}
         onChangeText={setQuery}
-        editable={Boolean(prefectureCode)}
+        editable={Boolean(prefectureCode) && !pending}
         placeholder={copy.residence.searchPlaceholder}
         placeholderTextColor="#a8a29e"
         accessibilityLabel={copy.residence.search}
@@ -136,6 +157,7 @@ export default function HomeScreen() {
             <Pressable
               key={municipality.code}
               accessibilityRole="button"
+              disabled={pending}
               onPress={() =>
                 updateResidence({
                   prefectureCode: municipality.prefectureCode,
@@ -154,7 +176,7 @@ export default function HomeScreen() {
       <Text style={styles.label}>{copy.home.label}</Text>
       <TextInput
         value={question}
-        onChangeText={setQuestion}
+        onChangeText={updateQuestion}
         placeholder={copy.home.placeholder}
         placeholderTextColor="#a8a29e"
         multiline
@@ -167,14 +189,24 @@ export default function HomeScreen() {
         accessibilityRole="button"
         disabled={pending}
         onPress={() => {
-          if (!pending) {
-            void onSubmit();
-          }
+          void onSubmit();
         }}
         style={[styles.button, pending ? styles.buttonDisabled : null]}>
         <Text style={styles.buttonLabel}>{pending ? copy.home.sending : copy.home.submit}</Text>
       </Pressable>
+      {failed ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={pending}
+          onPress={() => {
+            void onSubmit();
+          }}
+          style={[styles.retry, pending ? styles.buttonDisabled : null]}>
+          <Text style={styles.retryLabel}>{copy.home.retry}</Text>
+        </Pressable>
+      ) : null}
       <Text style={styles.note}>{copy.home.note}</Text>
+      {turns.length > 0 ? <Text style={styles.note}>{copy.home.followUp}</Text> : null}
 
       {turns.map((turn, index) => (
         <View key={`${turn.question}-${index}`} style={styles.turn}>
@@ -273,6 +305,20 @@ const styles = StyleSheet.create({
   },
   buttonLabel: {
     color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  retry: {
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#7f1d1d',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ffffff',
+  },
+  retryLabel: {
+    color: '#7f1d1d',
     fontSize: 16,
     fontWeight: '600',
   },
