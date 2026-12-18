@@ -44,6 +44,11 @@ jobs:
           DATABASE_URL: postgresql://USER@localhost:5432/fire_service_law?schema=public
         run: pnpm --filter @fire-service-law/db typecheck
 
+      - name: Prisma Client の生成
+        env:
+          DATABASE_URL: postgresql://USER@localhost:5432/fire_service_law?schema=public
+        run: pnpm --filter @fire-service-law/db generate
+
       - name: Mobile の型チェック
         run: pnpm --filter @fire-service-law/mobile typecheck
 

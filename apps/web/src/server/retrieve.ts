@@ -1,8 +1,13 @@
+import { getPrisma } from "@fire-service-law/db";
 import { loadNationalCorpus, type LawChunk } from "./corpus";
 
 export type RetrievedChunk = LawChunk & {
   score: number;
 };
+
+export type CorpusOrigin = "database" | "file";
+
+let cachedDatabaseChunks: LawChunk[] | null = null;
 
 function grams(query: string): string[] {
   const compact = query.replace(/\s+/g, "");
@@ -38,13 +43,72 @@ function scoreChunk(query: string, chunk: LawChunk): number {
   return score;
 }
 
-export function retrieveNationalChunks(query: string, limit = 6): RetrievedChunk[] {
-  const chunks = loadNationalCorpus().chunks;
-  return chunks
+async function loadDatabaseChunks(): Promise<LawChunk[] | null> {
+  const prisma = getPrisma();
+  if (!prisma) {
+    return null;
+  }
+  if (cachedDatabaseChunks) {
+    return cachedDatabaseChunks;
+  }
+  try {
+    const rows = await prisma.lawChunk.findMany({
+      where: {
+        scope: "national",
+        document: { isCurrent: true },
+      },
+      select: {
+        id: true,
+        catalogItemId: true,
+        article: true,
+        content: true,
+        document: {
+          select: {
+            source: {
+              select: { title: true },
+            },
+          },
+        },
+      },
+      orderBy: [{ catalogItemId: "asc" }, { chunkIndex: "asc" }],
+    });
+    if (rows.length === 0) {
+      return null;
+    }
+    cachedDatabaseChunks = rows.map((row) => ({
+      id: row.id,
+      catalogItemId: row.catalogItemId,
+      lawName: row.document.source.title,
+      article: row.article,
+      caption: "",
+      content: row.content,
+      scope: "national",
+    }));
+    return cachedDatabaseChunks;
+  } catch {
+    return null;
+  }
+}
+
+async function loadChunks(): Promise<{ chunks: LawChunk[]; origin: CorpusOrigin }> {
+  const databaseChunks = await loadDatabaseChunks();
+  if (databaseChunks) {
+    return { chunks: databaseChunks, origin: "database" };
+  }
+  return { chunks: loadNationalCorpus().chunks, origin: "file" };
+}
+
+export async function retrieveNationalChunks(
+  query: string,
+  limit = 6,
+): Promise<{ chunks: RetrievedChunk[]; origin: CorpusOrigin }> {
+  const loaded = await loadChunks();
+  const chunks = loaded.chunks
     .map((chunk) => ({ ...chunk, score: scoreChunk(query, chunk) }))
     .filter((chunk) => chunk.score > 0)
     .sort((left, right) => right.score - left.score)
     .slice(0, limit);
+  return { chunks, origin: loaded.origin };
 }
 
 export function excerptOf(content: string, max = 180): string {

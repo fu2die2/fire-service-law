@@ -38,7 +38,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const retrieved = retrieveNationalChunks(question);
+  const retrievedResult = await retrieveNationalChunks(question);
+  const retrieved = retrievedResult.chunks;
   const citations = retrieved.map((chunk) => ({
     id: chunk.id,
     lawName: chunk.lawName,
@@ -84,6 +85,7 @@ export async function POST(request: Request) {
     place: local.place,
     localOrdinance: local,
     citations,
+    corpus: retrievedResult.origin,
     disclaimer:
       "取り込んだ条文に基づく回答です。個別の申請や設置の判断は、所轄の消防署に確認してください。",
   });
