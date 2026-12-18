@@ -21,6 +21,7 @@ export type ChatTurn = {
 
 let residence: Residence | null = null;
 let turns: ChatTurn[] = [];
+let draftQuestion = '';
 
 export function getResidence() {
   return residence;
@@ -36,6 +37,14 @@ export function getTurns() {
 
 export function setTurns(next: ChatTurn[]) {
   turns = next;
+}
+
+export function getDraftQuestion() {
+  return draftQuestion;
+}
+
+export function setDraftQuestion(next: string) {
+  draftQuestion = next;
 }
 
 export function apiBaseUrl() {

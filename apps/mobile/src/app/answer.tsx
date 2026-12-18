@@ -1,7 +1,7 @@
 import { copy } from '@fire-service-law/laws';
 import { Link, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { getTurns, type ChatTurn } from '@/lib/session';
@@ -19,8 +19,10 @@ export default function AnswerScreen() {
       {!latest ? (
         <View style={styles.block}>
           <Text style={styles.empty}>{copy.answer.emptyQuestion}</Text>
-          <Link href="/" style={styles.link}>
-            {copy.answer.backHome}
+          <Link href="/" asChild>
+            <Pressable accessibilityRole="button" style={styles.homeButton}>
+              <Text style={styles.homeButtonLabel}>{copy.answer.backHome}</Text>
+            </Pressable>
           </Link>
         </View>
       ) : (
@@ -45,8 +47,10 @@ export default function AnswerScreen() {
               <Text style={styles.metaValue}>{citation.excerpt}</Text>
             </View>
           ))}
-          <Link href="/" style={styles.link}>
-            {copy.answer.backHome}
+          <Link href="/" asChild>
+            <Pressable accessibilityRole="button" style={styles.homeButton}>
+              <Text style={styles.homeButtonLabel}>{copy.answer.backHome}</Text>
+            </Pressable>
           </Link>
         </View>
       )}
@@ -117,9 +121,17 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
-  link: {
-    color: '#7f1d1d',
-    fontSize: 15,
+  homeButton: {
+    minHeight: 48,
+    borderRadius: 12,
+    backgroundColor: '#7f1d1d',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  homeButtonLabel: {
+    color: '#ffffff',
+    fontSize: 16,
     fontWeight: '600',
   },
 });

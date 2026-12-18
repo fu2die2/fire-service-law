@@ -13,9 +13,10 @@ import { writeResidence, type Residence } from "@/lib/residence";
 type ResidencePickerProps = {
   value: Residence | null;
   onChange: (residence: Residence | null) => void;
+  disabled?: boolean;
 };
 
-export function ResidencePicker({ value, onChange }: ResidencePickerProps) {
+export function ResidencePicker({ value, onChange, disabled = false }: ResidencePickerProps) {
   const [query, setQuery] = useState("");
   const prefectureCode = value?.prefectureCode ?? "";
   const options = useMemo(() => {
@@ -43,6 +44,7 @@ export function ResidencePicker({ value, onChange }: ResidencePickerProps) {
         <select
           className="h-12 rounded-xl border border-stone-300 bg-white px-3 text-base font-normal"
           value={prefectureCode}
+          disabled={disabled}
           onChange={(event) => {
             const next = event.target.value;
             setQuery("");
@@ -62,7 +64,7 @@ export function ResidencePicker({ value, onChange }: ResidencePickerProps) {
         <input
           className="h-12 rounded-xl border border-stone-300 bg-white px-3 text-base font-normal"
           value={query}
-          disabled={!prefectureCode}
+          disabled={disabled || !prefectureCode}
           placeholder={copy.residence.searchPlaceholder}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -72,7 +74,7 @@ export function ResidencePicker({ value, onChange }: ResidencePickerProps) {
         <select
           className="h-12 rounded-xl border border-stone-300 bg-white px-3 text-base font-normal"
           value={value?.municipalityCode ?? ""}
-          disabled={!prefectureCode}
+          disabled={disabled || !prefectureCode}
           onChange={(event) => {
             const municipalityCode = event.target.value;
             if (!prefectureCode || !municipalityCode) {
