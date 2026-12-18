@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     default: copy.appName,
     template: `%s | ${copy.appName}`,
   },
-  description: "消防法令Q&Aの画面骨組みです。法令本文は未接続です。",
+  description: "住んでいる場所を選び、消防法令の条文に基づいて質問できます。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

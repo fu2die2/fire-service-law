@@ -1,6 +1,6 @@
 # 消防法令Q&A
 
-消防法令の質問に答えるアプリの画面骨組みです。法令の取り込み、検索、AI回答、認証、課金はまだありません。表示している回答と法令一覧はサンプルです。
+住んでいる都道府県と市区町村を選び、消防法令について質問するアプリです。全国の法令は e-Gov 法令検索から条文を取り込んでいます。市町村の火災予防条例などは、自治体ごとの公式本文を取り込むまで未取込です。
 
 ## 必要環境
 
@@ -16,6 +16,8 @@ pnpm --filter @fire-service-law/web dev
 
 Web は http://localhost:3000 です。
 
+文章の回答には、サーバーの環境変数 `GEMINI_API_KEY` を使います。名前は `ai-agent` と同じです。キーが無いときは、近い条文だけを返します。キーをブラウザやアプリに置かないでください。
+
 モバイルアプリの型チェック:
 
 ```bash
@@ -28,14 +30,24 @@ pnpm --filter @fire-service-law/mobile typecheck
 pnpm --filter @fire-service-law/mobile dev
 ```
 
+モバイルの質問は `EXPO_PUBLIC_API_URL` の Web API に送ります。未指定なら `http://localhost:3000` です。
+
 ## 画面
 
-- ホーム: 質問を入力して送信すると、回答画面へ進みます
-- 回答: 入力した質問、サンプル回答、根拠法令のダミー引用
-- 法令一覧: 未取込の法令をカテゴリごとに表示します
+- ホーム: 都道府県と市区町村を選び、質問して回答を続けて読めます
+- 回答: 直前の質問と回答、根拠の条文
+- 法令一覧: 全国共通は取込済、選んだ市町村の条例は未取込
 
-共通の文言とダミーデータは `packages/laws` にあります。
+市区町村の一覧は総務省の全国地方公共団体コード（令和6年1月1日）です。政令市の区は親の市の条例、東京23区は東京都の条例を見ます。
+
+条文と団体コードを取り直すとき:
+
+```bash
+python3 scripts/build-corpus.py
+```
+
+データベースの表定義は `packages/db/prisma/schema.prisma` です。
 
 ## CI
 
-pull request と `main` への push で、共通パッケージと Mobile の型チェック、Web の lint とビルドが動きます。定義は `.github/workflows/ci.yml` です。
+pull request と `main` への push で、共通パッケージと Mobile の型チェック、DB スキーマの検証、Web の lint とビルドが動きます。定義は `.github/workflows/ci.yml` です。

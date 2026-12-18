@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Prefecture {
+  code           String         @id @db.Char(2)
+  name           String
+  asOf           DateTime       @map("as_of") @db.Date
+  municipalities Municipality[]
+
+  @@map("prefectures")
+}
+
+model Municipality {
+  code                    String      @id @db.Char(6)
+  prefectureCode          String      @map("prefecture_code") @db.Char(2)
+  name                    String
+  kind                    String
+  parentCode              String?     @map("parent_code") @db.Char(6)
+  ordinanceAuthorityType  String      @map("ordinance_authority_type")
+  ordinanceAuthorityCode  String      @map("ordinance_authority_code")
+  ordinanceAuthorityName  String      @map("ordinance_authority_name")
+  abolishedOn             DateTime?   @map("abolished_on") @db.Date
+  asOf                    DateTime    @map("as_of") @db.Date
+  prefecture              Prefecture  @relation(fields: [prefectureCode], references: [code])
+  parent                  Municipality? @relation("MunicipalityParent", fields: [parentCode], references: [code])
+  children                Municipality[] @relation("MunicipalityParent")
+
+  @@index([prefectureCode, name])
+  @@map("municipalities")
+}
+
+model LawSource {
+  id               String        @id @default(cuid())
+  catalogItemId    String        @map("catalog_item_id")
+  scope            String
+  municipalityCode String?       @map("municipality_code") @db.Char(6)
+  prefectureCode   String?       @map("prefecture_code") @db.Char(2)
+  title            String
+  sourceUrl        String        @map("source_url")
+  sourceKind       String        @map("source_kind")
+  status           String
+  contentHash      String?       @map("content_hash")
+  retrievedAt      DateTime?     @map("retrieved_at")
+  note             String        @default("")
+  documents        LawDocument[]
+  runs             ImportRun[]
+
+  @@index([scope, municipalityCode, prefectureCode])
+  @@map("law_sources")
+}
+
+model LawDocument {
+  id          String     @id @default(cuid())
+  sourceId    String     @map("source_id")
+  retrievedAt DateTime   @map("retrieved_at")
+  contentHash String     @map("content_hash")
+  rawText     String     @map("raw_text")
+  isCurrent   Boolean    @map("is_current")
+  source      LawSource  @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  chunks      LawChunk[]
+
+  @@index([sourceId, isCurrent])
+  @@map("law_documents")
+}
+
+model LawChunk {
+  id               String      @id @default(cuid())
+  documentId       String      @map("document_id")
+  chunkIndex       Int         @map("chunk_index")
+  article          String
+  content          String
+  scope            String
+  municipalityCode String?     @map("municipality_code") @db.Char(6)
+  prefectureCode   String?     @map("prefecture_code") @db.Char(2)
+  catalogItemId    String      @map("catalog_item_id")
+  embedding        Unsupported("vector(768)")?
+  embeddingModel   String?     @map("embedding_model")
+  document         LawDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([scope, municipalityCode, prefectureCode])
+  @@map("law_chunks")
+}
+
+model ImportRun {
+  id         String    @id @default(cuid())
+  sourceId   String    @map("source_id")
+  startedAt  DateTime  @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+  status     String
+  message    String    @default("")
+  source     LawSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([sourceId, startedAt])
+  @@map("import_runs")
+}
