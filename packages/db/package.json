@@ -2,9 +2,16 @@
   "name": "@fire-service-law/db",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/client.ts"
+  },
   "scripts": {
     "generate": "prisma generate",
     "typecheck": "prisma validate"
+  },
+  "dependencies": {
+    "@prisma/client": "6.16.2"
   },
   "devDependencies": {
     "prisma": "^6.16.2"

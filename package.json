@@ -6,7 +6,9 @@
     "dev": "turbo dev",
     "build": "turbo build",
     "lint": "turbo lint",
-    "typecheck": "turbo typecheck"
+    "typecheck": "turbo typecheck",
+    "corpus": "python3 scripts/build-corpus.py",
+    "db:import": "python3 scripts/import-db.py"
   },
   "devDependencies": {
     "turbo": "^2.11.17"

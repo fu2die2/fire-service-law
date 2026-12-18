@@ -40,13 +40,16 @@ pnpm --filter @fire-service-law/mobile dev
 
 市区町村の一覧は総務省の全国地方公共団体コード（令和6年1月1日）です。政令市の区は親の市の条例、東京23区は東京都の条例を見ます。
 
-条文と団体コードを取り直すとき:
+条文と団体コードを取り直し、PostgreSQL に保存して条文チャンクにするとき:
 
 ```bash
 python3 scripts/build-corpus.py
+python3 scripts/import-db.py
 ```
 
-データベースの表定義は `packages/db/prisma/schema.prisma` です。
+`python3 scripts/import-db.py --fetch` は、取得から保存、チャンクまでを続けて行います。`DATABASE_URL` が必要です。表定義は `packages/db/prisma/schema.prisma` です。市町村の火災予防条例などは全国の取得元が無いため、取り込みでは未取込として登録します。
+
+`DATABASE_URL` があり、条文チャンクが入っていれば、回答はデータベースのチャンクを使います。無いときは条文ファイルを使います。
 
 ## CI
 

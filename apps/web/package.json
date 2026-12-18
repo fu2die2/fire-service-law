@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fire-service-law/db": "workspace:*",
     "@fire-service-law/laws": "workspace:*",
+    "@prisma/client": "6.16.2",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
