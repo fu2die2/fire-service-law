@@ -1,0 +1,12 @@
+{
+  "name": "@fire-service-law/db",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "generate": "prisma generate",
+    "typecheck": "prisma validate"
+  },
+  "devDependencies": {
+    "prisma": "^6.16.2"
+  }
+}

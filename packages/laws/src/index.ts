@@ -1,6 +1,16 @@
-/** 画面確認用の静的データ。法令本文は持たない。 */
+export {
+  findMunicipality,
+  municipalities,
+  municipalitiesIn,
+  municipalityMaster,
+  prefectureName,
+  prefectures,
+  type Municipality,
+  type MunicipalityKind,
+  type Prefecture,
+} from "./municipalities";
 
-export type ImportStatus = "not_imported";
+export type ImportStatus = "not_imported" | "imported";
 
 export type LawItem = {
   id: string;
@@ -23,18 +33,32 @@ export type Citation = {
 
 export const importStatusLabel: Record<ImportStatus, string> = {
   not_imported: "未取込",
+  imported: "取込済",
 };
 
 const notImported = { status: "not_imported" } as const;
+const imported = { status: "imported" } as const;
+
+export const nationalCategoryIds = [
+  "fire-service",
+  "hazardous-materials",
+  "fdma",
+  "building-standards",
+] as const;
+
+export const municipalCategoryIds = [
+  "municipality",
+  "municipal-review-standards",
+] as const;
 
 export const lawCatalog: LawCategory[] = [
   {
     id: "fire-service",
     name: "消防法令",
     items: [
-      { id: "fire-service-act", name: "消防法", ...notImported },
-      { id: "fire-service-order", name: "消防法施行令", ...notImported },
-      { id: "fire-service-regulation", name: "消防法施行規則", ...notImported },
+      { id: "fire-service-act", name: "消防法", ...imported },
+      { id: "fire-service-order", name: "消防法施行令", ...imported },
+      { id: "fire-service-regulation", name: "消防法施行規則", ...imported },
     ],
   },
   {
@@ -44,12 +68,12 @@ export const lawCatalog: LawCategory[] = [
       {
         id: "hazmat-cabinet-order",
         name: "危険物の規制に関する政令",
-        ...notImported,
+        ...imported,
       },
       {
         id: "hazmat-ministerial-rule",
         name: "危険物の規制に関する規則",
-        ...notImported,
+        ...imported,
       },
     ],
   },
@@ -75,11 +99,11 @@ export const lawCatalog: LawCategory[] = [
     id: "building-standards",
     name: "建築基準",
     items: [
-      { id: "building-standards-act", name: "建築基準法", ...notImported },
+      { id: "building-standards-act", name: "建築基準法", ...imported },
       {
         id: "building-standards-order",
         name: "建築基準法施行令",
-        ...notImported,
+        ...imported,
       },
     ],
   },
@@ -93,34 +117,6 @@ export const lawCatalog: LawCategory[] = [
   },
 ];
 
-export const sampleAnswer = {
-  disclaimer: "これはサンプルで、法令本文は未接続です。",
-  body: "これは画面確認用のサンプル回答です。質問の内容を法令から調べた結果ではありません。下に並べている法令名・条・該当箇所もダミーであり、設置基準や手続きの判断には使えません。",
-  citations: [
-    {
-      id: "sample-fire-service-act",
-      lawName: "消防法",
-      article: "第○条（ダミー）",
-      excerpt:
-        "（ダミー）消防用設備等の設置および維持について書かれている箇所、という体裁の見本です。本文は未取込です。",
-    },
-    {
-      id: "sample-hazmat-order",
-      lawName: "危険物の規制に関する政令",
-      article: "第○条（ダミー）",
-      excerpt:
-        "（ダミー）危険物の指定について書かれている箇所、という体裁の見本です。本文は未取込です。",
-    },
-    {
-      id: "sample-building-standards-act",
-      lawName: "建築基準法",
-      article: "第○条（ダミー）",
-      excerpt:
-        "（ダミー）建築物の防火に関する箇所、という体裁の見本です。本文は未取込です。",
-    },
-  ] satisfies Citation[],
-};
-
 export const copy = {
   appName: "消防法令Q&A",
   nav: {
@@ -128,27 +124,52 @@ export const copy = {
     answer: "回答",
     laws: "法令一覧",
   },
+  residence: {
+    heading: "住んでいる場所",
+    prefecture: "都道府県",
+    municipality: "市区町村",
+    prefecturePlaceholder: "都道府県を選ぶ",
+    municipalityPlaceholder: "市区町村を選ぶ",
+    search: "市区町村を探す",
+    searchPlaceholder: "例: 横浜",
+    unset: "都道府県と市区町村を選んでください。",
+    selected: "選択中",
+    change: "場所を変える",
+  },
   home: {
     title: "質問する",
-    lead: "消防法令について質問を入力します。送信すると回答画面で、入力した内容を確認できます。",
+    lead: "住んでいる場所を選び、消防法令について質問します。回答は、全国の法令と、その場所の条例の取込状況に基づきます。",
     label: "質問",
     placeholder: "例: 防火対象物に置く消火器の基準を教えてください",
     submit: "送信",
+    sending: "調べています",
     emptyError: "質問を入力してください。",
-    note: "回答はサンプルです。法令本文にはまだ接続していません。",
+    placeError: "都道府県と市区町村を選んでください。",
+    retry: "もう一度送る",
+    followUp: "続けて質問できます。場所は選んだままです。",
+    note: "回答は取り込んだ条文に基づきます。個別の申請や設置の判断は、所轄の消防署に確認してください。",
   },
   answer: {
     title: "回答",
     questionHeading: "質問",
     emptyQuestion: "質問がまだありません。ホームから質問を送ってください。",
-    answerHeading: "サンプル回答",
+    backHome: "ホームで質問する",
+    answerHeading: "回答",
     citationHeading: "根拠法令",
     lawNameLabel: "法令名",
     articleLabel: "条",
     excerptLabel: "該当箇所",
+    scopeNational: "全国共通",
+    scopeLocal: "この市町村",
+    loading: "回答を用意しています。",
+    failed: "回答を取得できませんでした。",
   },
   laws: {
     title: "法令一覧",
-    lead: "収録予定の法令です。更新日や本文はまだありません。",
+    lead: "全国共通の法令と、選んだ市町村の条例です。市町村の条例は、公式の本文を取り込むまで未取込です。",
+    national: "全国共通",
+    local: "選んだ市町村",
+    needPlace: "市町村の条例を見るには、ホームで都道府県と市区町村を選んでください。",
+    localNote: "火災予防条例などの本文は、自治体ごとの公式ページから取り込みます。未取込のあいだ、回答は全国の法令だけを使います。",
   },
 } as const;

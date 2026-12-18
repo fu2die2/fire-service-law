@@ -1,50 +1,63 @@
-import { copy, sampleAnswer } from '@fire-service-law/laws';
-import { useLocalSearchParams } from 'expo-router';
+import { copy } from '@fire-service-law/laws';
+import { Link, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
-
-function readQuestion(value: string | string[] | undefined) {
-  const raw = Array.isArray(value) ? value[0] : value;
-  return raw?.trim() ?? '';
-}
+import { getTurns, type ChatTurn } from '@/lib/session';
 
 export default function AnswerScreen() {
-  const params = useLocalSearchParams<{ q?: string | string[] }>();
-  const question = readQuestion(params.q);
+  const [latest, setLatest] = useState<ChatTurn | undefined>(getTurns().at(-1));
+  useFocusEffect(
+    useCallback(() => {
+      setLatest(getTurns().at(-1));
+    }, []),
+  );
 
   return (
     <Screen title={copy.answer.title}>
-      <View style={styles.notice}>
-        <Text style={styles.noticeText}>{sampleAnswer.disclaimer}</Text>
-      </View>
-
-      <Text style={styles.heading}>{copy.answer.questionHeading}</Text>
-      {question ? (
-        <Text style={styles.question}>{question}</Text>
-      ) : (
-        <Text style={styles.empty}>{copy.answer.emptyQuestion}</Text>
-      )}
-
-      <Text style={styles.heading}>{copy.answer.answerHeading}</Text>
-      <Text style={styles.body}>{sampleAnswer.body}</Text>
-
-      <Text style={styles.heading}>{copy.answer.citationHeading}</Text>
-      {sampleAnswer.citations.map((citation) => (
-        <View key={citation.id} style={styles.card}>
-          <Text style={styles.metaLabel}>{copy.answer.lawNameLabel}</Text>
-          <Text style={styles.metaValue}>{citation.lawName}</Text>
-          <Text style={styles.metaLabel}>{copy.answer.articleLabel}</Text>
-          <Text style={styles.metaValue}>{citation.article}</Text>
-          <Text style={styles.metaLabel}>{copy.answer.excerptLabel}</Text>
-          <Text style={styles.metaValue}>{citation.excerpt}</Text>
+      {!latest ? (
+        <View style={styles.block}>
+          <Text style={styles.empty}>{copy.answer.emptyQuestion}</Text>
+          <Link href="/" style={styles.link}>
+            {copy.answer.backHome}
+          </Link>
         </View>
-      ))}
+      ) : (
+        <View style={styles.block}>
+          <Text style={styles.place}>{latest.place}</Text>
+          <View style={styles.notice}>
+            <Text style={styles.noticeText}>{latest.disclaimer}</Text>
+          </View>
+          <Text style={styles.heading}>{copy.answer.questionHeading}</Text>
+          <Text style={styles.question}>{latest.question}</Text>
+          <Text style={styles.heading}>{copy.answer.answerHeading}</Text>
+          <Text style={styles.body}>{latest.answer}</Text>
+          <Text style={styles.heading}>{copy.answer.citationHeading}</Text>
+          {latest.citations.map((citation) => (
+            <View key={citation.id} style={styles.card}>
+              <Text style={styles.meta}>
+                {citation.scope === 'local' ? copy.answer.scopeLocal : copy.answer.scopeNational}
+              </Text>
+              <Text style={styles.metaValue}>
+                {citation.lawName} {citation.article}
+              </Text>
+              <Text style={styles.metaValue}>{citation.excerpt}</Text>
+            </View>
+          ))}
+          <Link href="/" style={styles.link}>
+            {copy.answer.backHome}
+          </Link>
+        </View>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  block: {
+    gap: 10,
+  },
   notice: {
     backgroundColor: '#fff7ed',
     borderColor: '#fdba74',
@@ -78,6 +91,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
+  place: {
+    color: '#57534e',
+    fontSize: 14,
+  },
   body: {
     color: '#1c1917',
     fontSize: 16,
@@ -91,8 +108,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 2,
   },
-  metaLabel: {
-    marginTop: 6,
+  meta: {
     color: '#78716c',
     fontSize: 12,
   },
@@ -100,5 +116,10 @@ const styles = StyleSheet.create({
     color: '#1c1917',
     fontSize: 15,
     lineHeight: 22,
+  },
+  link: {
+    color: '#7f1d1d',
+    fontSize: 15,
+    fontWeight: '600',
   },
 });
